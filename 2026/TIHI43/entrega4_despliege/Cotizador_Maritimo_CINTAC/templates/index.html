@@ -1,0 +1,1508 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CINTAC - Cotizador Logístico Marítimo COMEX</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      --cintac-terracota: #A8381D; --cintac-terracota-dark: #872B14; --cintac-orange: #E65A1E;
+      --cintac-orange-soft: #FFF2EB; --cintac-orange-glow: rgba(230, 90, 30, 0.15);
+      --slate-900: #0F172A; --slate-800: #1E293B; --slate-700: #334155; --slate-600: #475569;
+      --slate-500: #64748B; --slate-300: #CBD5E1; --slate-200: #E2E8F0; --slate-100: #F1F5F9;
+      --slate-50:  #F8FAFC; --alert-bg: #FFFBEB; --alert-border: #F59E0B; --alert-text: #92400E;
+      --success-bg: #ECFDF5; --success-border: #10B981; --success-text: #065F46;
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      --shadow-card: 0 4px 16px -2px rgba(15, 23, 42, 0.06), 0 1px 3px -1px rgba(15, 23, 42, 0.04);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+    body { background-color: var(--slate-100); color: var(--slate-800); min-height: 100vh; display: flex; flex-direction: column; }
+
+    header { background-color: #FFFFFF; border-bottom: 1px solid var(--slate-200); box-shadow: var(--shadow-sm); position: sticky; top: 0; z-index: 50; }
+    .header-inner { max-width: 1380px; margin: 0 auto; padding: 0.75rem 2rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+    .brand-cluster { display: flex; align-items: center; gap: 1.15rem; }
+    .brand-logo-wrap { display: flex; align-items: center; }
+    .brand-logo-img { height: 34px; width: auto; display: block; object-fit: contain; }
+    .brand-meta { border-left: 1px solid var(--slate-200); padding-left: 1.15rem; }
+    .brand-name { font-size: 1.02rem; font-weight: 700; color: var(--slate-900); }
+    .brand-sub { font-size: 0.74rem; font-weight: 600; text-transform: uppercase; color: var(--slate-500); }
+
+    .tab-pills { display: flex; gap: 0.35rem; background: var(--slate-100); padding: 0.35rem; border-radius: 8px; border: 1px solid var(--slate-200); align-items: center; }
+    .tab-pill { background: transparent; border: none; padding: 0.6rem 1.25rem; font-size: 0.86rem; font-weight: 600; color: var(--slate-600); cursor: pointer; border-radius: 6px; transition: all 0.15s; }
+    .tab-pill.active { background-color: #FFFFFF; color: var(--cintac-terracota); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08); }
+
+    main { flex: 1; max-width: 1380px; width: 100%; margin: 2rem auto; padding: 0 2rem; }
+    .tab-view { display: none; }
+    .tab-view.active { display: block; }
+
+    .dashboard-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 1.8rem; align-items: start; }
+    .admin-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 1.8rem; align-items: stretch; }
+
+    .panel { background: #FFFFFF; border: 1px solid var(--slate-200); border-radius: 10px; padding: 1.9rem; box-shadow: var(--shadow-card); display: flex; flex-direction: column; }
+    .panel-header { margin-bottom: 1.35rem; border-bottom: 1px solid var(--slate-100); padding-bottom: 0.9rem; }
+    .panel-header-flex { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.8rem; flex-wrap: wrap; }
+    .panel-title { font-size: 1.2rem; font-weight: 800; color: var(--slate-900); }
+    .panel-desc { font-size: 0.84rem; color: var(--slate-500); margin-top: 0.2rem; }
+
+    .form-group { margin-bottom: 1.15rem; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; }
+    label { display: block; font-size: 0.75rem; font-weight: 700; color: var(--slate-700); text-transform: uppercase; margin-bottom: 0.4rem; }
+    select, input[type="number"], input[type="text"], input[type="email"], input[type="password"], input[type="date"] {
+      width: 100%; height: 44px; padding: 0 0.85rem; background: #FFFFFF; border: 1.5px solid var(--slate-200);
+      border-radius: 6px; font-size: 0.9rem; font-weight: 500; color: var(--slate-800);
+    }
+    select:focus, input:focus { outline: none; border-color: var(--cintac-orange); box-shadow: 0 0 0 3px var(--cintac-orange-glow); }
+
+    /* Checklist de Costos Adicionales */
+    .extras-checklist {
+      background: var(--slate-50); border: 1.5px solid var(--slate-200); border-radius: 6px;
+      padding: 0.55rem 0.8rem; display: flex; flex-direction: column; gap: 0.35rem;
+    }
+    .check-item {
+      display: flex; align-items: center; gap: 0.55rem; font-size: 0.82rem; font-weight: 600;
+      color: var(--slate-700); cursor: pointer; text-transform: none; margin-bottom: 0;
+      user-select: none;
+    }
+    .check-item input[type="checkbox"] {
+      width: 16px; height: 16px; accent-color: var(--cintac-terracota); cursor: pointer; flex-shrink: 0;
+    }
+    .extras-inputs-wrap {
+      display: none; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 0.9rem; margin-bottom: 1.2rem; padding: 0.95rem;
+      background: var(--slate-50); border: 1px dashed var(--slate-300); border-radius: 8px;
+    }
+    .extras-inputs-wrap.visible { display: grid; }
+    .extra-field-box { display: none; }
+    .extra-field-box.visible { display: flex; flex-direction: column; justify-content: flex-end; }
+    .extra-field-box label { font-size: 0.72rem; margin-bottom: 0.32rem; }
+    .usd-input-group { display: flex; align-items: center; border: 1.5px solid var(--slate-200); border-radius: 6px; background: #FFFFFF; overflow: hidden; }
+    .usd-input-group:focus-within { border-color: var(--cintac-orange); box-shadow: 0 0 0 3px var(--cintac-orange-glow); }
+    .usd-prefix { background: var(--slate-100); color: var(--slate-500); font-weight: 700; font-size: 0.8rem; padding: 0 0.65rem; height: 42px; display: flex; align-items: center; border-right: 1px solid var(--slate-200); }
+    .usd-input-group input { border: none; height: 42px; box-shadow: none !important; }
+
+    .btn-cta { width: 100%; height: 48px; background: linear-gradient(135deg, var(--cintac-terracota), var(--cintac-orange)); color: #FFFFFF; border: none; border-radius: 6px; font-weight: 800; text-transform: uppercase; cursor: pointer; transition: opacity 0.2s; font-size: 0.88rem; }
+    .btn-cta:hover { opacity: 0.94; }
+    .btn-secondary { width: 100%; height: 44px; background: #FFFFFF; color: var(--cintac-terracota); border: 2px solid var(--cintac-terracota); border-radius: 6px; font-weight: 700; text-transform: uppercase; cursor: pointer; margin-top: 1.15rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; font-size: 0.84rem; transition: all 0.15s; }
+    .btn-secondary:hover { background: var(--cintac-orange-soft); }
+
+    /* Resultados Comparativos 20' HC vs 40' HC */
+    .folio-pill {
+      display: inline-flex; align-items: center; gap: 0.45rem;
+      background: var(--cintac-orange-soft); border: 1px solid var(--cintac-orange);
+      color: var(--cintac-terracota); padding: 0.3rem 0.7rem; border-radius: 6px;
+      font-family: 'JetBrains Mono', monospace; font-size: 0.84rem; font-weight: 800;
+    }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.95rem; margin-bottom: 0.75rem; }
+    .compare-card {
+      background: var(--slate-50); border: 1px solid var(--slate-200); border-top: 4px solid var(--cintac-terracota);
+      border-radius: 8px; padding: 1rem 1.05rem;
+    }
+    .compare-card.card-40 { border-top-color: var(--cintac-orange); }
+    .compare-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; gap: 0.4rem; }
+    .compare-title { font-size: 0.82rem; font-weight: 800; color: var(--slate-900); text-transform: uppercase; }
+    .compare-units { font-size: 0.74rem; font-weight: 800; background: #FFFFFF; border: 1px solid var(--slate-200); color: var(--cintac-terracota); padding: 0.18rem 0.5rem; border-radius: 4px; font-family: 'JetBrains Mono', monospace; }
+    .compare-usd { font-size: 1.32rem; font-weight: 800; font-family: 'JetBrains Mono', monospace; color: var(--slate-900); line-height: 1.2; }
+    .compare-clp { font-size: 0.82rem; font-weight: 700; color: var(--cintac-terracota); margin-top: 0.2rem; }
+    .compare-meta { margin-top: 0.6rem; padding-top: 0.55rem; border-top: 1px solid var(--slate-200); display: flex; flex-direction: column; gap: 0.42rem; }
+    .meta-row-stack { display: flex; flex-direction: column; gap: 0.06rem; }
+    .meta-lbl { font-size: 0.69rem; font-weight: 600; color: var(--slate-500); text-transform: uppercase; letter-spacing: 0.2px; }
+    .meta-val { font-size: 0.78rem; font-weight: 700; color: var(--slate-800); line-height: 1.25; }
+    .vessel-warn {
+      margin-top: 0.55rem; background: var(--alert-bg); border: 1px solid var(--alert-border);
+      color: var(--alert-text); border-radius: 5px; padding: 0.45rem 0.6rem; font-size: 0.73rem; font-weight: 600; line-height: 1.35;
+    }
+
+    .breakdown-table { margin-top: 0.6rem; border-top: 1px solid var(--slate-200); }
+    .breakdown-row { display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--slate-100); font-size: 0.84rem; gap: 1rem; }
+    .breakdown-row .label-col { color: var(--slate-500); font-weight: 500; }
+    .breakdown-row .val-col { font-weight: 700; color: var(--slate-800); text-align: right; }
+
+    .alert-romana { background-color: var(--alert-bg); border: 1.5px solid var(--alert-border); border-radius: 6px; padding: 0.95rem 1.05rem; margin-top: 1rem; }
+    .alert-romana-head { font-size: 0.8rem; font-weight: 800; text-transform: uppercase; color: var(--alert-text); margin-bottom: 0.25rem; }
+    .alert-romana-body { font-size: 0.83rem; color: var(--alert-text); line-height: 1.42; font-weight: 500; }
+    .success-alert { background-color: var(--success-bg); border: 1.5px solid var(--success-border); border-radius: 6px; padding: 0.95rem 1.05rem; margin-top: 1rem; }
+    .success-alert-title { font-size: 0.84rem; font-weight: 800; color: var(--success-text); margin-bottom: 0.2rem; }
+    .success-alert-desc { font-size: 0.83rem; color: var(--success-text); line-height: 1.4; }
+
+    /* Filtros e Historial Compacto (Panel Admin Izquierdo) */
+    .history-filters { display: flex; flex-direction: column; gap: 0.55rem; margin-bottom: 0.9rem; background: var(--slate-50); padding: 0.75rem; border-radius: 8px; border: 1px solid var(--slate-200); }
+    .filter-row { display: flex; gap: 0.55rem; align-items: center; }
+    .cot-id-group {
+      display: flex; align-items: center; flex: 1.15 1 0; min-width: 0; background: #FFFFFF;
+      border: 1.5px solid var(--slate-200); border-radius: 6px; overflow: hidden; height: 38px;
+    }
+    .cot-id-group:focus-within { border-color: var(--cintac-orange); box-shadow: 0 0 0 3px var(--cintac-orange-glow); }
+    .cot-prefix {
+      background: var(--slate-100); color: var(--slate-500); font-family: 'JetBrains Mono', monospace;
+      font-weight: 700; font-size: 0.82rem; padding: 0 0.55rem; height: 100%; display: flex; align-items: center;
+      border-right: 1px solid var(--slate-200); user-select: none; flex-shrink: 0;
+    }
+    .cot-id-group input {
+      border: none; height: 100%; width: 100%; min-width: 0; padding: 0 0.55rem;
+      font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; font-weight: 600; box-shadow: none !important;
+    }
+    .btn-filter-op, .btn-filter-sort {
+      height: 38px; flex: 1 1 0; min-width: 0; padding: 0 0.55rem; background: #FFFFFF;
+      border: 1.5px solid var(--slate-200); border-radius: 6px; font-size: 0.8rem;
+      font-weight: 700; color: var(--slate-700); cursor: pointer; white-space: nowrap;
+      text-align: center; transition: all 0.15s;
+    }
+    .btn-filter-op:hover, .btn-filter-sort:hover { border-color: var(--cintac-orange); color: var(--cintac-terracota); }
+    .btn-filter-op.op-active-imp { background: #EFF6FF; border-color: #93C5FD; color: #1D4ED8; }
+    .btn-filter-op.op-active-exp { background: #FEF3C7; border-color: #FCD34D; color: #B45309; }
+    .filter-input-sm { height: 38px !important; font-size: 0.82rem !important; padding: 0 0.65rem !important; flex: 1 1 0; min-width: 0; }
+    .filter-input-user { flex: 1.25 1 0; }
+    .btn-filter-clear {
+      height: 38px; width: 38px; flex: 0 0 38px; padding: 0;
+      display: inline-flex; align-items: center; justify-content: center; line-height: 1;
+      background: #FEF2F2; border: 1px solid #FECACA; border-radius: 6px;
+      color: #DC2626; cursor: pointer; transition: all 0.15s;
+    }
+    .btn-filter-clear:hover { background: #DC2626; color: #FFFFFF; border-color: #DC2626; }
+    .btn-filter-op.op-active-imp { background: #EFF6FF; border-color: #93C5FD; color: #1D4ED8; }
+    .btn-filter-op.op-active-exp { background: #FEF3C7; border-color: #FCD34D; color: #B45309; }
+    .cot-id-group:focus-within { border-color: var(--cintac-orange); box-shadow: 0 0 0 3px var(--cintac-orange-glow); }
+    .cot-prefix {
+      background: var(--slate-100); color: var(--slate-500); font-family: 'JetBrains Mono', monospace;
+      font-weight: 700; font-size: 0.82rem; padding: 0 0.6rem; height: 100%; display: flex; align-items: center;
+      border-right: 1px solid var(--slate-200); user-select: none;
+    }
+    .cot-id-group input {
+      border: none; height: 100%; padding: 0 0.6rem; font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem; font-weight: 600; box-shadow: none !important;
+    }
+    .filter-input-sm { height: 38px !important; font-size: 0.82rem !important; padding: 0 0.65rem !important; flex: 1; }
+    .btn-filter-sort {
+      height: 38px; padding: 0 0.75rem; background: #FFFFFF; border: 1.5px solid var(--slate-200);
+      border-radius: 6px; font-size: 0.8rem; font-weight: 700; color: var(--slate-700);
+      cursor: pointer; white-space: nowrap; transition: all 0.15s;
+    }
+    .btn-filter-sort:hover { border-color: var(--cintac-orange); color: var(--cintac-terracota); }
+    .btn-filter-clear {
+      height: 38px; width: 38px; flex-shrink: 0; background: #FEF2F2; border: 1px solid #FECACA;
+      border-radius: 6px; color: #DC2626; font-weight: 800; cursor: pointer; font-size: 0.85rem;
+    }
+    .btn-filter-clear:hover { background: #DC2626; color: #FFFFFF; }
+
+    .history-scroll {
+      max-height: 325px; overflow-y: auto; border: 1px solid var(--slate-200); border-radius: 6px;
+      flex: 1;
+    }
+    .history-table { width: 100%; border-collapse: collapse; font-size: 0.79rem; }
+    .history-table th {
+      position: sticky; top: 0; z-index: 2; text-align: left; padding: 0.55rem 0.5rem;
+      background: var(--slate-100); color: var(--slate-700); text-transform: uppercase;
+      font-size: 0.68rem; border-bottom: 1.5px solid var(--slate-200);
+    }
+    .history-table td { padding: 0.55rem 0.5rem; border-bottom: 1px solid var(--slate-100); color: var(--slate-800); vertical-align: middle; }
+    .history-table tbody tr:hover { background: var(--slate-50); }
+    .id-cell-code { font-family: 'JetBrains Mono', monospace; font-weight: 800; color: var(--cintac-terracota); font-size: 0.78rem; white-space: nowrap; }
+    .id-cell-date { font-size: 0.69rem; color: var(--slate-500); margin-top: 2px; }
+    .op-badge { display: inline-block; padding: 0.15rem 0.42rem; border-radius: 4px; font-size: 0.67rem; font-weight: 800; }
+    .op-imp { background: #EFF6FF; color: #1D4ED8; }
+    .op-exp { background: #FEF3C7; color: #B45309; }
+    .prices-stack { font-family: 'JetBrains Mono', monospace; font-size: 0.73rem; line-height: 1.4; white-space: nowrap; }
+    .prices-stack span { color: var(--slate-500); font-weight: 700; }
+    .btn-details {
+      background: #FFFFFF; color: var(--cintac-terracota); border: 1.5px solid var(--cintac-terracota);
+      padding: 0.3rem 0.55rem; border-radius: 5px; font-size: 0.73rem; font-weight: 700;
+      cursor: pointer; white-space: nowrap; transition: all 0.15s;
+    }
+    .btn-details:hover { background: var(--cintac-terracota); color: #FFFFFF; }
+    .history-count { margin-top: 0.6rem; font-size: 0.75rem; color: var(--slate-500); font-weight: 600; text-align: right; }
+
+    /* Tabla de Usuarios con Scroll Interno (Panel Admin Derecho) */
+    .users-scroll {
+      max-height: 210px; overflow-y: auto; border: 1px solid var(--slate-200); border-radius: 6px; margin-top: 1rem;
+    }
+    .users-table { width: 100%; border-collapse: collapse; font-size: 0.81rem; }
+    .users-table th {
+      position: sticky; top: 0; z-index: 2; text-align: left; padding: 0.55rem 0.6rem;
+      background: var(--slate-100); color: var(--slate-700); text-transform: uppercase;
+      font-size: 0.69rem; border-bottom: 1.5px solid var(--slate-200);
+    }
+    .users-table td { padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--slate-100); color: var(--slate-800); vertical-align: middle; }
+    .role-badge { padding: 0.18rem 0.5rem; border-radius: 4px; font-weight: 700; font-size: 0.7rem; white-space: nowrap; }
+    .role-admin { background: #FEE2E2; color: #991B1B; }
+    .role-empleado { background: #DBEAFE; color: #1E40AF; }
+    .btn-delete-user {
+      background: #FEF2F2; color: #DC2626; border: 1px solid #FECACA;
+      padding: 0.25rem 0.6rem; border-radius: 4px; font-size: 0.72rem;
+      font-weight: 700; cursor: pointer; transition: all 0.15s;
+    }
+    .btn-delete-user:hover { background: #DC2626; color: #FFFFFF; }
+    .protected-tag { color: var(--slate-500); font-size: 0.72rem; font-weight: 600; white-space: nowrap; }
+
+    /* Panel Excel Inferior Horizontal y Compacto */
+    .excel-bottom-wrap { max-width: 860px; width: 100%; margin: 1.8rem auto 0; }
+    .excel-panel { padding: 1.35rem 1.8rem; }
+    .excel-panel .panel-header { margin-bottom: 1rem; padding-bottom: 0.65rem; }
+    .dropzone-horizontal {
+      border: 2px dashed var(--slate-300); border-radius: 8px; background: var(--slate-50);
+      padding: 1.15rem 1.5rem; display: flex; align-items: center; justify-content: space-between;
+      gap: 1.2rem; cursor: pointer; transition: border-color 0.15s; flex-wrap: wrap;
+    }
+    .dropzone-horizontal:hover { border-color: var(--cintac-orange); }
+    .dropzone-left { display: flex; align-items: center; gap: 1rem; text-align: left; }
+    .dropzone-title { font-size: 0.96rem; font-weight: 700; color: var(--slate-900); margin-bottom: 0.15rem; }
+    .dropzone-specs { font-size: 0.8rem; color: var(--slate-500); }
+    .btn-browse { background: #FFFFFF; border: 1.5px solid var(--cintac-terracota); color: var(--cintac-terracota); padding: 0.6rem 1.25rem; font-weight: 700; text-transform: uppercase; border-radius: 5px; cursor: pointer; font-size: 0.78rem; white-space: nowrap; }
+    .btn-browse:hover { background: var(--cintac-terracota); color: #FFFFFF; }
+
+    /* Modal Difuminado de Detalles de Cotización */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+      display: none; align-items: center; justify-content: center;
+      padding: 1.5rem; z-index: 200;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: #FFFFFF; border-radius: 12px; border: 1px solid var(--slate-200);
+      box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.3);
+      width: 100%; max-width: 660px; max-height: 90vh; overflow-y: auto;
+      padding: 1.8rem; position: relative;
+    }
+    .modal-close-btn {
+      position: absolute; top: 1.15rem; right: 1.15rem; width: 34px; height: 34px;
+      border-radius: 6px; border: 1px solid var(--slate-200); background: var(--slate-50);
+      color: var(--slate-600); font-size: 1rem; font-weight: 800; cursor: pointer;
+    }
+    .modal-close-btn:hover { background: #FEE2E2; color: #DC2626; border-color: #FECACA; }
+    .inactive-user-tag {
+      display: inline-block; margin-left: 0.4rem; padding: 0.1rem 0.45rem;
+      background: var(--slate-100); border: 1px solid var(--slate-300); color: var(--slate-500);
+      border-radius: 4px; font-size: 0.7rem; font-weight: 700;
+    }
+
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="number"] { -moz-appearance: textfield; }
+
+    @media (max-width: 1080px) {
+      .dashboard-grid, .admin-grid { grid-template-columns: 1fr; }
+      main { padding: 0 1rem; margin: 1.4rem auto; }
+      .header-inner { padding: 0.75rem 1rem; }
+    }
+    @media (max-width: 640px) {
+      .form-row, .compare-grid { grid-template-columns: 1fr; }
+      .filter-row { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="brand-cluster">
+        <div class="brand-logo-wrap">
+          <img src="{{ url_for('static', filename='logo.png') }}" alt="CINTAC" class="brand-logo-img">
+        </div>
+        <div class="brand-meta">
+          <div class="brand-name">Cotizador Logístico Marítimo</div>
+          <div class="brand-sub">División Comercio Exterior (COMEX) — Dólar: ${{ tasa_dolar }} CLP</div>
+        </div>
+      </div>
+      <nav class="tab-pills">
+        <button class="tab-pill {% if tab_activa == 'cotizador-view' or not tab_activa %}active{% endif %}" onclick="cambiarPestana('cotizador-view', this)">Cotizador de Fletes</button>
+
+        {% if es_admin %}
+        <button class="tab-pill {% if tab_activa == 'admin-view' %}active{% endif %}" onclick="cambiarPestana('admin-view', this)">Administración y Tarifas</button>
+        {% endif %}
+
+        {% if session.get('correo') %}
+        <a href="/logout" class="tab-pill" style="color: #DC2626; border: 1px solid #FECACA; background-color: #FEF2F2; text-decoration: none; margin-left: 8px; padding: 0.5rem 0.95rem;">
+          Cerrar Sesión ({{ session.get('correo', '').split('@')[0] }})
+        </a>
+        {% else %}
+        <a href="/login" class="tab-pill" style="text-decoration: none; margin-left: 8px; padding: 0.5rem 0.95rem;">
+          Acceso Funcionarios
+        </a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- VISTA 1: COTIZADOR COMEX -->
+    <section id="cotizador-view" class="tab-view {% if tab_activa == 'cotizador-view' or not tab_activa %}active{% endif %}">
+      <div class="dashboard-grid">
+
+        <div class="panel">
+          <div class="panel-header">
+            <h1 class="panel-title">Parámetros de Cotización</h1>
+            <p class="panel-desc">Seleccione la ruta y el peso de su mercadería. El sistema comparará automáticamente equipos 20' HC y 40' HC.</p>
+          </div>
+
+          {% if error_cotizacion %}
+          <div class="alert-romana" style="margin-top: 0; margin-bottom: 1.25rem;">
+            <div class="alert-romana-head">Atención: Revise los datos ingresados</div>
+            <div class="alert-romana-body">{{ error_cotizacion }}</div>
+          </div>
+          {% endif %}
+
+          <form method="POST" action="{{ '/panel_interno' if session.get('rol') else '/' }}" onsubmit="bloquearDobleEnvio(this)" novalidate>
+            <input type="hidden" name="quote_token" value="{{ quote_token }}">
+
+            <div class="form-group">
+              <label>Tipo de Operación</label>
+              <div class="tab-pills" style="width: fit-content; margin-bottom: 0;">
+                <button type="button" class="tab-pill {% if form_vals.get('tipoOperacion', 'Importación') == 'Importación' %}active{% endif %}" id="btn-importacion" onclick="setOperacion('Importación')">Importación</button>
+                <button type="button" class="tab-pill {% if form_vals.get('tipoOperacion') == 'Exportación' %}active{% endif %}" id="btn-exportacion" onclick="setOperacion('Exportación')">Exportación</button>
+              </div>
+              <input type="hidden" name="tipoOperacion" id="tipoOperacion" value="{{ form_vals.get('tipoOperacion', 'Importación') }}">
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>Puerto de Origen</label>
+                <select name="puertoOrigen" id="puertoOrigen" onchange="actualizarDestinosSegunOrigen(false)" required></select>
+              </div>
+              <div class="form-group">
+                <label>Puerto de Destino</label>
+                <select name="puertoDestino" id="puertoDestino" required></select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>Peso Total de la Carga</label>
+                <div style="display: grid; grid-template-columns: 1.75fr 1fr; gap: 0.55rem;">
+                  <input type="text" inputmode="decimal" name="pesoCarga" id="pesoCarga" value="{{ form_vals.get('pesoCarga', '') }}" placeholder="Ej. 50" oninput="sanitizarDecimal(this)" onkeydown="bloquearTeclasNoNumericas(event)" required>
+                  <select name="unidadPeso" id="unidadPeso">
+                    <option value="TON" {% if form_vals.get('unidadPeso', 'TON') == 'TON' %}selected{% endif %}>Ton (t)</option>
+                    <option value="KG" {% if form_vals.get('unidadPeso') == 'KG' %}selected{% endif %}>Kg</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Costos y Valores Adicionales (Opcionales)</label>
+                <div class="extras-checklist">
+                  <label class="check-item">
+                    <input type="checkbox" name="chkValorCarga" id="chkValorCarga" onchange="actualizarCamposExtras()" {% if form_vals.get('chkValorCarga') %}checked{% endif %}>
+                    <span>Valor de la Mercadería (USD)</span>
+                  </label>
+                  <label class="check-item">
+                    <input type="checkbox" name="chkFleteLocal" id="chkFleteLocal" onchange="actualizarCamposExtras()" {% if form_vals.get('chkFleteLocal') %}checked{% endif %}>
+                    <span>Flete Local / Terrestre (USD)</span>
+                  </label>
+                  <label class="check-item">
+                    <input type="checkbox" name="chkGastosPuerto" id="chkGastosPuerto" onchange="actualizarCamposExtras()" {% if form_vals.get('chkGastosPuerto') %}checked{% endif %}>
+                    <span>Gastos en Puerto (USD)</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- CAMPOS DINÁMICOS DE COSTOS ADICIONALES (TOTAL EN USD) -->
+            <div class="extras-inputs-wrap" id="contenedorExtras">
+              <div class="extra-field-box" id="boxValorCarga">
+                <label for="valorCarga">Valor Mercadería (Total USD)</label>
+                <div class="usd-input-group">
+                  <span class="usd-prefix">US$</span>
+                  <input type="text" inputmode="decimal" name="valorCarga" id="valorCarga" value="{{ form_vals.get('valorCarga', '') }}" placeholder="Ej. 15000" oninput="sanitizarDecimal(this)" onkeydown="bloquearTeclasNoNumericas(event)">
+                </div>
+              </div>
+
+              <div class="extra-field-box" id="boxFleteLocal">
+                <label for="fleteLocal">Flete Local (Total USD)</label>
+                <div class="usd-input-group">
+                  <span class="usd-prefix">US$</span>
+                  <input type="text" inputmode="decimal" name="fleteLocal" id="fleteLocal" value="{{ form_vals.get('fleteLocal', '') }}" placeholder="Ej. 850" oninput="sanitizarDecimal(this)" onkeydown="bloquearTeclasNoNumericas(event)">
+                </div>
+              </div>
+
+              <div class="extra-field-box" id="boxGastosPuerto">
+                <label for="gastosPuerto">Gastos en Puerto (Total USD)</label>
+                <div class="usd-input-group">
+                  <span class="usd-prefix">US$</span>
+                  <input type="text" inputmode="decimal" name="gastosPuerto" id="gastosPuerto" value="{{ form_vals.get('gastosPuerto', '') }}" placeholder="Ej. 620" oninput="sanitizarDecimal(this)" onkeydown="bloquearTeclasNoNumericas(event)">
+                </div>
+              </div>
+            </div>
+
+            <button type="submit" class="btn-cta" id="btnCotizar">Calcular Cotización Comparativa</button>
+          </form>
+        </div>
+
+        <!-- PANEL DE RESULTADOS -->
+        <div class="panel" id="bloqueResultados">
+          <div class="panel-header">
+            <div class="panel-header-flex">
+              <div>
+                <h2 class="panel-title">Resumen de Cotización</h2>
+                <p class="panel-desc">Comparativa simultánea de equipos 20' HC y 40' HC en USD y CLP.</p>
+              </div>
+              {% if resultado %}
+              <div style="text-align: right;">
+                <span class="folio-pill">{{ resultado.numero_referencia }}</span>
+                <div style="font-size: 0.72rem; color: var(--slate-500); margin-top: 0.25rem; font-weight: 600;">{{ resultado.fecha_creacion }}</div>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+
+          {% if resultado %}
+          <div class="compare-grid">
+            <!-- TARJETA 20' HC -->
+            <div class="compare-card">
+              <div class="compare-head">
+                <span class="compare-title">Contenedor 20' HC</span>
+                <span class="compare-units">{{ resultado.c20.cantidad }} Unid.</span>
+              </div>
+              <div class="compare-usd">${{ resultado.c20.total_max_usd }} USD</div>
+              <div class="compare-clp">≈ {{ resultado.c20.total_max_clp }}</div>
+              <div class="compare-meta">
+                <div class="meta-row-stack">
+                  <span class="meta-lbl">Flete unitario:</span>
+                  <span class="meta-val">{{ resultado.c20.tarifa_unitaria_texto }}</span>
+                </div>
+                <div class="meta-row-stack">
+                  <span class="meta-lbl">Subtotal flete:</span>
+                  <span class="meta-val">{{ resultado.c20.costo_flete_texto }}</span>
+                </div>
+                <div class="meta-row-stack">
+                  <span class="meta-lbl">Rango total:</span>
+                  <span class="meta-val">{{ resultado.c20.total_rango_usd }}</span>
+                </div>
+                <div class="meta-row-stack">
+                  <span class="meta-lbl">Rango CLP:</span>
+                  <span class="meta-val">{{ resultado.c20.total_rango_clp }}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- TARJETA 40' HC -->
+            <div class="compare-card card-40">
+              <div class="compare-head">
+                <span class="compare-title">Contenedor 40' HC</span>
+                <span class="compare-units">{{ resultado.c40.cantidad }} Unid.</span>
+              </div>
+              <div class="compare-usd">${{ resultado.c40.total_max_usd }} USD</div>
+              <div class="compare-clp">≈ {{ resultado.c40.total_max_clp }}</div>
+              <div class="compare-meta">
+                <div class="meta-row-stack">
+                  <span class="meta-lbl">Flete unitario:</span>
+                  <span class="meta-val">{{ resultado.c40.tarifa_unitaria_texto }}</span>
+                </div>
+                <div class="meta-row-stack">
+                  <span class="meta-lbl">Subtotal flete:</span>
+                  <span class="meta-val">{{ resultado.c40.costo_flete_texto }}</span>
+                </div>
+                <div class="meta-row-stack">
+                  <span class="meta-lbl">Rango total:</span>
+                  <span class="meta-val">{{ resultado.c40.total_rango_usd }}</span>
+                </div>
+                <div class="meta-row-stack">
+                  <span class="meta-lbl">Rango CLP:</span>
+                  <span class="meta-val">{{ resultado.c40.total_rango_clp }}</span>
+                </div>
+              </div>
+              {% if resultado.c40.excede_buque %}
+              <div class="vessel-warn">
+                Supera la capacidad aproximada de un buque en general (ref. máx. ~12.000 cont. de 40'). Requeriría más de un embarque.
+              </div>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="breakdown-table">
+            <div class="breakdown-row">
+              <span class="label-col">Operación y Ruta:</span>
+              <span class="val-col">{{ resultado.tipo_operacion }}: {{ resultado.ruta_texto }}</span>
+            </div>
+            <div class="breakdown-row">
+              <span class="label-col">Peso Total y Tránsito:</span>
+              <span class="val-col">{{ resultado.peso_ingresado }} Ton &nbsp;|&nbsp; {{ resultado.texto_transito }}</span>
+            </div>
+            <div class="breakdown-row">
+              <span class="label-col">Valor Declarado de la Mercadería:</span>
+              <span class="val-col">{% if resultado.tiene_valor_carga %}${{ resultado.valor_carga }} USD{% else %}No incluido ($0.00 USD){% endif %}</span>
+            </div>
+            <div class="breakdown-row">
+              <span class="label-col">Flete Local / Terrestre:</span>
+              <span class="val-col">{% if resultado.tiene_flete_local %}${{ resultado.flete_local }} USD{% else %}No incluido ($0.00 USD){% endif %}</span>
+            </div>
+            <div class="breakdown-row">
+              <span class="label-col">Gastos en Puerto:</span>
+              <span class="val-col">{% if resultado.tiene_gastos_puerto %}${{ resultado.gastos_puerto }} USD{% else %}No incluido ($0.00 USD){% endif %}</span>
+            </div>
+            <div class="breakdown-row">
+              <span class="label-col">Tipo de Cambio Aplicado:</span>
+              <span class="val-col" style="font-size: 0.78rem; font-weight: 600;">{{ resultado.tasa_dolar }} ({{ resultado.fuente_dolar }})</span>
+            </div>
+            <div class="breakdown-row">
+              <span class="label-col">Emitido por:</span>
+              <span class="val-col">{{ resultado.usuario_nombre }}</span>
+            </div>
+          </div>
+
+          {% if resultado.alerta_romana_general %}
+          <div class="alert-romana">
+            <div class="alert-romana-head">Ajuste por Normativa de Pesaje en Carretera (Romana)</div>
+            <div class="alert-romana-body">
+              Para cumplir con el límite vial chileno (23t en 20' HC y 25t en 40' HC), su carga de <strong>{{ resultado.peso_ingresado }} Ton</strong> requiere <strong>{{ resultado.c20.cantidad }} unidad(es) de 20' HC</strong> (cap. {{ resultado.c20.capacidad_maxima }}t) o <strong>{{ resultado.c40.cantidad }} unidad(es) de 40' HC</strong> (cap. {{ resultado.c40.capacidad_maxima }}t).
+            </div>
+          </div>
+          {% else %}
+          <div class="success-alert">
+            <div class="success-alert-title">Cumplimiento Normativo Vial (Romana)</div>
+            <div class="success-alert-desc">
+              El peso de <strong>{{ resultado.peso_ingresado }} Ton</strong> se encuentra dentro del límite legal permitido para <strong>1 unidad</strong> tanto en equipo 20' HC (máx. 23t) como 40' HC (máx. 25t).
+            </div>
+          </div>
+          {% endif %}
+
+          <button type="button" class="btn-secondary" onclick="exportarCotizacionPDF(resultadoActual)">Descargar Informe en PDF</button>
+          {% else %}
+          <p style="color: var(--slate-500); font-size: 0.88rem; line-height: 1.5;">Complete los datos del formulario izquierdo y presione <strong>"Calcular Cotización Comparativa"</strong> para visualizar simultáneamente los costos estimados de 20' HC y 40' HC en USD y CLP.</p>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA 2: ADMINISTRACIÓN, HISTORIAL Y TARIFAS -->
+    {% if es_admin %}
+    <section id="admin-view" class="tab-view {% if tab_activa == 'admin-view' %}active{% endif %}">
+      <div class="admin-grid">
+
+        <!-- PANEL SUPERIOR IZQUIERDO: HISTORIAL DE COTIZACIONES -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Historial de Cotizaciones</h2>
+            <p class="panel-desc">Busque registros por número correlativo, fecha o usuario emisor.</p>
+          </div>
+
+          <div class="history-filters">
+            <div class="filter-row">
+              <div class="cot-id-group" title="Ingrese solo el número (ej. 20 se lee como COT-0020)">
+                <span class="cot-prefix">COT-</span>
+                <input type="text" id="filtroId" inputmode="numeric" maxlength="6" placeholder="0001" oninput="sanitizarFiltroId(this)">
+              </div>
+              <button type="button" id="btnFiltroOp" class="btn-filter-op" onclick="alternarFiltroOperacion()" title="Filtrar por operación (Todas / Importación / Exportación)">⇄ Todas</button>
+              <button type="button" id="btnOrdenHistorial" class="btn-filter-sort" onclick="alternarOrdenHistorial()" title="Alternar orden cronológico / ID">↓ Recientes</button>
+            </div>
+            <div class="filter-row">
+              <input type="text" id="filtroUsuario" class="filter-input-sm filter-input-user" placeholder="Usuario emisor (opcional)..." oninput="filtrarHistorial()">
+              <input type="date" id="filtroFecha" class="filter-input-sm" onchange="filtrarHistorial()" title="Filtrar por fecha exacta">
+              <button type="button" class="btn-filter-clear" onclick="limpiarFiltrosHistorial()" title="Limpiar todos los filtros" aria-label="Limpiar filtros">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                  <line x1="2.5" y1="2.5" x2="11.5" y2="11.5"></line>
+                  <line x1="11.5" y1="2.5" x2="2.5" y2="11.5"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="history-scroll">
+            <table class="history-table">
+              <thead>
+                <tr>
+                  <th>ID / Fecha</th>
+                  <th>Op.</th>
+                  <th>Ruta</th>
+                  <th>20' / 40' (USD)</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyHistorial"></tbody>
+            </table>
+          </div>
+          <div class="history-count" id="contadorHistorial">0 cotizaciones registradas</div>
+        </div>
+
+        <!-- PANEL SUPERIOR DERECHO: CUENTAS DE ACCESO -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Cuentas de Acceso del Equipo COMEX</h2>
+            <p class="panel-desc">Registre o elimine funcionarios asignando su perfil de trabajo dentro de la plataforma.</p>
+          </div>
+
+          <form method="POST" action="/crear_usuario">
+            <div class="form-row">
+              <div class="form-group">
+                <label>Nombre del Funcionario</label>
+                <input type="text" name="nombre_nuevo" placeholder="Ej. Carolina Soto" required>
+              </div>
+              <div class="form-group">
+                <label>Correo Institucional</label>
+                <input type="email" name="correo_nuevo" placeholder="nombre@cintac.cl" required>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>Contraseña de Acceso</label>
+                <input type="password" name="password_nuevo" placeholder="Mínimo 6 caracteres" minlength="6" required>
+              </div>
+              <div class="form-group">
+                <label>Perfil de Usuario</label>
+                <select name="rol_nuevo" required>
+                  <option value="empleado">Analista COMEX (Realizar Cotizaciones)</option>
+                  <option value="admin">Administrador (Actualizar Tarifas y Usuarios)</option>
+                </select>
+              </div>
+            </div>
+
+            <button type="submit" class="btn-cta">Crear Cuenta de Usuario</button>
+          </form>
+
+          {% if mensaje_usuario %}
+          <div class="success-alert">
+            <div class="success-alert-title">Operación Realizada</div>
+            <div class="success-alert-desc">{{ mensaje_usuario }}</div>
+          </div>
+          {% endif %}
+
+          {% if error_usuario %}
+          <div class="alert-romana">
+            <div class="alert-romana-head">Atención en Gestión de Cuentas</div>
+            <div class="alert-romana-body">{{ error_usuario }}</div>
+          </div>
+          {% endif %}
+
+          <div class="users-scroll">
+            <table class="users-table">
+              <thead>
+                <tr>
+                  <th>Funcionario</th>
+                  <th>Correo Institucional</th>
+                  <th>Perfil</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for u in usuarios %}
+                <tr>
+                  <td><strong>{{ u.nombre }}</strong></td>
+                  <td>{{ u.correo }}</td>
+                  <td>
+                    <span class="role-badge {% if u.rol == 'admin' %}role-admin{% else %}role-empleado{% endif %}">
+                      {{ 'Administrador' if u.rol == 'admin' else 'Analista COMEX' }}
+                    </span>
+                  </td>
+                  <td>
+                    {% if u.correo == correo_usuario %}
+                      <span class="protected-tag" style="color: #059669; font-weight: 700;">Sesión Actual</span>
+                    {% elif u.correo == 'admin@cintac.cl' %}
+                      <span class="protected-tag">Admin por Defecto</span>
+                    {% else %}
+                      <form method="POST" action="/eliminar_usuario/{{ u.id_usuario }}" style="display:inline;" onsubmit="return confirm('¿Está seguro de que desea eliminar la cuenta de {{ u.correo }}?');">
+                        <button type="submit" class="btn-delete-user">Eliminar</button>
+                      </form>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- PANEL INFERIOR CENTRADO: ACTUALIZACIÓN DE PLANILLA EXCEL -->
+      <div class="excel-bottom-wrap">
+        <div class="panel excel-panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Actualización de Planilla de Tarifas</h2>
+            <p class="panel-desc">Suba el archivo Excel oficial para poner al día los puertos, tiempos de viaje y precios de fletes.</p>
+          </div>
+
+          <form method="POST" action="/cargar_matriz" enctype="multipart/form-data">
+            <input type="file" name="archivo_matriz" id="fileMatrixInput" accept=".xlsx" style="display: none;" onchange="this.form.submit()">
+
+            <div class="dropzone-horizontal" onclick="document.getElementById('fileMatrixInput').click()">
+              <div class="dropzone-left">
+                <div style="font-size: 1.9rem; line-height: 1;">📄</div>
+                <div>
+                  <div class="dropzone-title">Haga clic aquí para seleccionar su archivo Excel (.xlsx)</div>
+                  <div class="dropzone-specs">Plantilla oficial de tarifas de Importación y Exportación CINTAC</div>
+                </div>
+              </div>
+              <button type="button" class="btn-browse">Seleccionar Archivo Excel</button>
+            </div>
+          </form>
+
+          {% if mensaje_matriz %}
+          <div class="success-alert">
+            <div class="success-alert-title">Tarifario Actualizado Correctamente</div>
+            <div class="success-alert-desc">{{ mensaje_matriz }}</div>
+          </div>
+          {% endif %}
+
+          {% if error_matriz %}
+          <div class="alert-romana">
+            <div class="alert-romana-head">No se pudo cargar el archivo (Se mantuvieron las tarifas anteriores)</div>
+            <div class="alert-romana-body">{{ error_matriz }}</div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+    {% endif %}
+  </main>
+
+  <!-- MODAL DETALLES DE COTIZACIÓN (ESPEJO DEL COTIZADOR) -->
+  {% if es_admin %}
+  <div class="modal-backdrop" id="modalDetalles" onclick="cerrarModalSiFondo(event)">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitulo">
+      <button type="button" class="modal-close-btn" onclick="cerrarModalDetalles()" title="Cerrar">✕</button>
+      <div id="modalContenido"></div>
+    </div>
+  </div>
+  {% endif %}
+
+  <script>
+    window.addEventListener('pageshow', function(event) {
+      if (event.persisted) {
+        window.location.reload();
+      }
+    });
+
+    const LOGO_URL = "{{ url_for('static', filename='logo.png') }}";
+    const catalogoRutas = {{ rutas | default([]) | tojson }};
+    const resultadoActual = {{ resultado | default(None) | tojson }};
+    const historialCotizaciones = {{ (historial if es_admin else []) | tojson }};
+    const origenPost = "{{ form_vals.get('puertoOrigen', '') }}";
+    const destinoPost = "{{ form_vals.get('puertoDestino', '') }}";
+    let ordenDescendente = true;
+    let filtroOperacion = 'TODAS';
+    let cotizacionModalActual = null;
+
+    function escapeHtml(texto) {
+      return String(texto ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function cambiarPestana(idVista, btn) {
+      document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('header .tab-pill').forEach(b => b.classList.remove('active'));
+      const target = document.getElementById(idVista);
+      if (target) target.classList.add('active');
+      if (btn) btn.classList.add('active');
+      const tabNombre = idVista === 'admin-view' ? 'admin' : 'cotizador';
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, '', window.location.pathname + '?tab=' + tabNombre);
+      }
+    }
+
+    function bloquearDobleEnvio(form) {
+      const btn = form.querySelector('#btnCotizar');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Calculando...';
+      }
+    }
+
+    // Validación estricta de teclado/pegado para campos numéricos positivos
+    function bloquearTeclasNoNumericas(e) {
+      const teclasPermitidas = ['Backspace', 'Delete', 'Tab', 'Escape', 'Enter', 'ArrowLeft', 'ArrowRight', 'Home', 'End'];
+      if (teclasPermitidas.includes(e.key) || e.ctrlKey || e.metaKey) return;
+      if (e.key === '.') {
+        if (e.target.value.includes('.')) e.preventDefault();
+        return;
+      }
+      if (!/^[0-9]$/.test(e.key)) {
+        e.preventDefault();
+      }
+    }
+
+    function sanitizarDecimal(input) {
+      let limpio = input.value.replace(/[^0-9.]/g, '');
+      const partes = limpio.split('.');
+      if (partes.length > 2) {
+        limpio = partes[0] + '.' + partes.slice(1).join('');
+      }
+      input.value = limpio;
+    }
+
+    function actualizarCamposExtras() {
+      const pares = [
+        { chk: 'chkValorCarga', box: 'boxValorCarga', inp: 'valorCarga' },
+        { chk: 'chkFleteLocal', box: 'boxFleteLocal', inp: 'fleteLocal' },
+        { chk: 'chkGastosPuerto', box: 'boxGastosPuerto', inp: 'gastosPuerto' }
+      ];
+      let algunoActivo = false;
+      pares.forEach(p => {
+        const checked = document.getElementById(p.chk).checked;
+        const box = document.getElementById(p.box);
+        const inp = document.getElementById(p.inp);
+        box.classList.toggle('visible', checked);
+        if (checked) {
+          algunoActivo = true;
+        } else {
+          inp.value = '';
+        }
+      });
+      document.getElementById('contenedorExtras').classList.toggle('visible', algunoActivo);
+    }
+
+    function setOperacion(tipo) {
+      document.getElementById('tipoOperacion').value = tipo;
+      document.getElementById('btn-importacion').classList.toggle('active', tipo === 'Importación');
+      document.getElementById('btn-exportacion').classList.toggle('active', tipo === 'Exportación');
+      actualizarPuertos(true);
+    }
+
+    function poblarSelect(selectElem, listaOpciones, valorSeleccionado, placeholderTexto) {
+      selectElem.innerHTML = '';
+      if (placeholderTexto) {
+        const optDef = document.createElement('option');
+        optDef.value = '';
+        optDef.textContent = placeholderTexto;
+        optDef.disabled = true;
+        if (!valorSeleccionado || !listaOpciones.includes(valorSeleccionado)) {
+          optDef.selected = true;
+        }
+        selectElem.appendChild(optDef);
+      }
+
+      listaOpciones.forEach(etiqueta => {
+        const opt = document.createElement('option');
+        opt.value = etiqueta;
+        opt.textContent = etiqueta;
+        if (etiqueta === valorSeleccionado) {
+          opt.selected = true;
+        }
+        selectElem.appendChild(opt);
+      });
+    }
+
+    function actualizarDestinosSegunOrigen(usarPost = false) {
+      const tipo = document.getElementById('tipoOperacion').value;
+      const selectOrigen = document.getElementById('puertoOrigen');
+      const selectDestino = document.getElementById('puertoDestino');
+      const origenActual = selectOrigen.value;
+
+      const rutasModalidad = catalogoRutas.filter(r => r.tipo_operacion === tipo);
+      let rutasFiltradas = rutasModalidad;
+
+      if (origenActual) {
+        rutasFiltradas = rutasModalidad.filter(
+          r => `${r.puerto_origen} (${r.pais_origen})` === origenActual
+        );
+      }
+
+      const destinosValidos = [...new Set(rutasFiltradas.map(r => `${r.puerto_destino} (${r.pais_destino})`))];
+      const destinoPreferido = (usarPost && destinoPost && destinosValidos.includes(destinoPost))
+        ? destinoPost
+        : (destinosValidos[0] || '');
+
+      poblarSelect(
+        selectDestino,
+        destinosValidos,
+        destinoPreferido,
+        destinosValidos.length === 0 ? 'Seleccione primero un origen...' : null
+      );
+    }
+
+    function actualizarPuertos(forzarDefault = false) {
+      const tipo = document.getElementById('tipoOperacion').value;
+      const selectOrigen = document.getElementById('puertoOrigen');
+
+      const rutasModalidad = catalogoRutas.filter(r => r.tipo_operacion === tipo);
+      const origenesUnicos = [...new Set(rutasModalidad.map(r => `${r.puerto_origen} (${r.pais_origen})`))];
+
+      if (tipo === 'Importación') {
+        const origSel = (!forzarDefault && origenPost && origenesUnicos.includes(origenPost)) ? origenPost : '';
+        poblarSelect(selectOrigen, origenesUnicos, origSel, 'Seleccione puerto de origen...');
+      } else {
+        const origSel = (!forzarDefault && origenPost && origenesUnicos.includes(origenPost))
+          ? origenPost
+          : (origenesUnicos[0] || '');
+        poblarSelect(selectOrigen, origenesUnicos, origSel, null);
+      }
+
+      actualizarDestinosSegunOrigen(!forzarDefault);
+    }
+
+    // ==========================================
+    // HISTORIAL DE COTIZACIONES Y MODAL DETALLES
+    // ==========================================
+    function sanitizarFiltroId(input) {
+      input.value = input.value.replace(/\D/g, '');
+      filtrarHistorial();
+    }
+
+    function alternarOrdenHistorial() {
+      ordenDescendente = !ordenDescendente;
+      const btn = document.getElementById('btnOrdenHistorial');
+      if (btn) btn.textContent = ordenDescendente ? '↓ Recientes' : '↑ Antiguas';
+      filtrarHistorial();
+    }
+
+    function alternarFiltroOperacion() {
+      if (filtroOperacion === 'TODAS') filtroOperacion = 'Importación';
+      else if (filtroOperacion === 'Importación') filtroOperacion = 'Exportación';
+      else filtroOperacion = 'TODAS';
+      actualizarBotonOperacion();
+      filtrarHistorial();
+    }
+
+    function actualizarBotonOperacion() {
+      const btn = document.getElementById('btnFiltroOp');
+      if (!btn) return;
+      btn.classList.remove('op-active-imp', 'op-active-exp');
+      if (filtroOperacion === 'Importación') {
+        btn.textContent = 'Importación';
+        btn.classList.add('op-active-imp');
+      } else if (filtroOperacion === 'Exportación') {
+        btn.textContent = 'Exportación';
+        btn.classList.add('op-active-exp');
+      } else {
+        btn.textContent = '⇄ Todas';
+      }
+    }
+
+    function limpiarFiltrosHistorial() {
+      const fId = document.getElementById('filtroId');
+      const fFecha = document.getElementById('filtroFecha');
+      const fUsuario = document.getElementById('filtroUsuario');
+      if (fId) fId.value = '';
+      if (fFecha) fFecha.value = '';
+      if (fUsuario) fUsuario.value = '';
+      ordenDescendente = true;
+      const btn = document.getElementById('btnOrdenHistorial');
+      if (btn) btn.textContent = '↓ Recientes';
+      filtroOperacion = 'TODAS';
+      actualizarBotonOperacion();
+      filtrarHistorial();
+    }
+
+    function filtrarHistorial() {
+      const tbody = document.getElementById('tbodyHistorial');
+      const contador = document.getElementById('contadorHistorial');
+      if (!tbody) return;
+
+      const rawId = (document.getElementById('filtroId')?.value || '').trim();
+      const fechaSel = (document.getElementById('filtroFecha')?.value || '').trim();
+      const usrQuery = (document.getElementById('filtroUsuario')?.value || '').trim().toLowerCase();
+
+      let refObjetivo = '';
+      if (rawId !== '') {
+        const numId = parseInt(rawId, 10);
+        if (!isNaN(numId)) {
+          refObjetivo = 'COT-' + String(numId).padStart(4, '0');
+        }
+      }
+
+      let filtradas = historialCotizaciones.filter(item => {
+        if (filtroOperacion !== 'TODAS' && item.tipo_operacion !== filtroOperacion) return false;
+        if (refObjetivo && item.numero_referencia !== refObjetivo) return false;
+        if (fechaSel && item.fecha_iso !== fechaSel) return false;
+        if (usrQuery) {
+          const textoUsr = `${item.usuario_nombre} ${item.usuario_correo}`.toLowerCase();
+          if (!textoUsr.includes(usrQuery)) return false;
+        }
+        return true;
+      });
+
+      filtradas.sort((a, b) => ordenDescendente
+        ? (b.id_cotizacion - a.id_cotizacion)
+        : (a.id_cotizacion - b.id_cotizacion)
+      );
+
+      if (filtradas.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" style="text-align:center; padding:1.6rem 0.8rem; color:var(--slate-500); font-weight:600;">
+              No se encontraron cotizaciones con los filtros aplicados.
+            </td>
+          </tr>`;
+      } else {
+        tbody.innerHTML = filtradas.map(c => {
+          const esImp = c.tipo_operacion === 'Importación';
+          return `
+            <tr>
+              <td>
+                <div class="id-cell-code">${escapeHtml(c.numero_referencia)}</div>
+                <div class="id-cell-date">${escapeHtml(c.fecha_corta)}</div>
+              </td>
+              <td><span class="op-badge ${esImp ? 'op-imp' : 'op-exp'}">${esImp ? 'IMP' : 'EXP'}</span></td>
+              <td style="font-weight:600; font-size:0.76rem; line-height:1.3;">${escapeHtml(c.ruta_corta)}</td>
+              <td>
+                <div class="prices-stack">
+                  <div><span>20':</span> $${escapeHtml(c.c20.total_max_usd)}</div>
+                  <div><span>40':</span> $${escapeHtml(c.c40.total_max_usd)}</div>
+                </div>
+              </td>
+              <td>
+                <button type="button" class="btn-details" onclick="abrirModalDetalles(${c.id_cotizacion})">Detalles...</button>
+              </td>
+            </tr>`;
+        }).join('');
+      }
+
+      if (contador) {
+        contador.textContent = `Mostrando ${filtradas.length} de ${historialCotizaciones.length} cotizaciones registradas`;
+      }
+    }
+
+    function abrirModalDetalles(idCot) {
+      const cot = historialCotizaciones.find(c => c.id_cotizacion === idCot);
+      if (!cot) return;
+      cotizacionModalActual = cot;
+
+      const etiquetaInactivo = cot.usuario_inactivo
+        ? '<span class="inactive-user-tag">Cuenta eliminada</span>'
+        : '';
+
+      const alertaBuque40 = cot.c40.excede_buque
+        ? `<div class="vessel-warn">Supera la capacidad aproximada de un buque en general (ref. máx. ~12.000 cont. de 40'). Requeriría más de un embarque.</div>`
+        : '';
+
+      const bloqueRomana = cot.alerta_romana_general
+        ? `<div class="alert-romana">
+             <div class="alert-romana-head">Ajuste por Normativa de Pesaje en Carretera (Romana)</div>
+             <div class="alert-romana-body">
+               Para cumplir con el límite vial chileno (23t en 20' HC y 25t en 40' HC), la carga de <strong>${escapeHtml(cot.peso_ingresado)} Ton</strong> requirió <strong>${cot.c20.cantidad} unidad(es) de 20' HC</strong> (cap. ${escapeHtml(cot.c20.capacidad_maxima)}t) o <strong>${cot.c40.cantidad} unidad(es) de 40' HC</strong> (cap. ${escapeHtml(cot.c40.capacidad_maxima)}t).
+             </div>
+           </div>`
+        : `<div class="success-alert">
+             <div class="success-alert-title">Cumplimiento Normativo Vial (Romana)</div>
+             <div class="success-alert-desc">
+               El peso de <strong>${escapeHtml(cot.peso_ingresado)} Ton</strong> se encuentra dentro del límite legal permitido para <strong>1 unidad</strong> tanto en equipo 20' HC (máx. 23t) como 40' HC (máx. 25t).
+             </div>
+           </div>`;
+
+      document.getElementById('modalContenido').innerHTML = `
+        <div class="panel-header" style="padding-right: 2.5rem;">
+          <div class="panel-header-flex">
+            <div>
+              <h2 class="panel-title" id="modalTitulo">Resumen de Cotización</h2>
+              <p class="panel-desc">Registro histórico inmutable (tarifas y tipo de cambio de emisión).</p>
+            </div>
+            <div style="text-align: right;">
+              <span class="folio-pill">${escapeHtml(cot.numero_referencia)}</span>
+              <div style="font-size: 0.72rem; color: var(--slate-500); margin-top: 0.25rem; font-weight: 600;">${escapeHtml(cot.fecha_creacion)}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="compare-grid">
+          <div class="compare-card">
+            <div class="compare-head">
+              <span class="compare-title">Contenedor 20' HC</span>
+              <span class="compare-units">${cot.c20.cantidad} Unid.</span>
+            </div>
+            <div class="compare-usd">$${escapeHtml(cot.c20.total_max_usd)} USD</div>
+            <div class="compare-clp">≈ ${escapeHtml(cot.c20.total_max_clp)}</div>
+            // Dentro de tarjeta 20' HC del modal:
+            <div class="compare-meta">
+              <div class="meta-row-stack">
+                <span class="meta-lbl">Flete unitario:</span>
+                <span class="meta-val">${escapeHtml(cot.c20.tarifa_unitaria_texto)}</span>
+              </div>
+              <div class="meta-row-stack">
+                <span class="meta-lbl">Subtotal flete:</span>
+                <span class="meta-val">${escapeHtml(cot.c20.costo_flete_texto)}</span>
+              </div>
+              <div class="meta-row-stack">
+                <span class="meta-lbl">Rango total:</span>
+                <span class="meta-val">${escapeHtml(cot.c20.total_rango_usd)}</span>
+              </div>
+              <div class="meta-row-stack">
+                <span class="meta-lbl">Rango CLP:</span>
+                <span class="meta-val">${escapeHtml(cot.c20.total_rango_clp)}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="compare-card card-40">
+            <div class="compare-head">
+              <span class="compare-title">Contenedor 40' HC</span>
+              <span class="compare-units">${cot.c40.cantidad} Unid.</span>
+            </div>
+            <div class="compare-usd">$${escapeHtml(cot.c40.total_max_usd)} USD</div>
+            <div class="compare-clp">≈ ${escapeHtml(cot.c40.total_max_clp)}</div>
+            // Dentro de tarjeta 40' HC del modal:
+            <div class="compare-meta">
+              <div class="meta-row-stack">
+                <span class="meta-lbl">Flete unitario:</span>
+                <span class="meta-val">${escapeHtml(cot.c40.tarifa_unitaria_texto)}</span>
+              </div>
+              <div class="meta-row-stack">
+                <span class="meta-lbl">Subtotal flete:</span>
+                <span class="meta-val">${escapeHtml(cot.c40.costo_flete_texto)}</span>
+              </div>
+              <div class="meta-row-stack">
+                <span class="meta-lbl">Rango total:</span>
+                <span class="meta-val">${escapeHtml(cot.c40.total_rango_usd)}</span>
+              </div>
+              <div class="meta-row-stack">
+                <span class="meta-lbl">Rango CLP:</span>
+                <span class="meta-val">${escapeHtml(cot.c40.total_rango_clp)}</span>
+              </div>
+            </div>
+            ${alertaBuque40}
+          </div>
+        </div>
+
+        <div class="breakdown-table">
+          <div class="breakdown-row">
+            <span class="label-col">Operación y Ruta:</span>
+            <span class="val-col">${escapeHtml(cot.tipo_operacion)}: ${escapeHtml(cot.ruta_texto)}</span>
+          </div>
+          <div class="breakdown-row">
+            <span class="label-col">Peso Total y Tránsito:</span>
+            <span class="val-col">${escapeHtml(cot.peso_ingresado)} Ton &nbsp;|&nbsp; ${escapeHtml(cot.texto_transito)}</span>
+          </div>
+          <div class="breakdown-row">
+            <span class="label-col">Valor Declarado de la Mercadería:</span>
+            <span class="val-col">${cot.tiene_valor_carga ? '$' + escapeHtml(cot.valor_carga) + ' USD' : 'No incluido ($0.00 USD)'}</span>
+          </div>
+          <div class="breakdown-row">
+            <span class="label-col">Flete Local / Terrestre:</span>
+            <span class="val-col">${cot.tiene_flete_local ? '$' + escapeHtml(cot.flete_local) + ' USD' : 'No incluido ($0.00 USD)'}</span>
+          </div>
+          <div class="breakdown-row">
+            <span class="label-col">Gastos en Puerto:</span>
+            <span class="val-col">${cot.tiene_gastos_puerto ? '$' + escapeHtml(cot.gastos_puerto) + ' USD' : 'No incluido ($0.00 USD)'}</span>
+          </div>
+          <div class="breakdown-row">
+            <span class="label-col">Tipo de Cambio Aplicado:</span>
+            <span class="val-col" style="font-size: 0.78rem; font-weight: 600;">${escapeHtml(cot.tasa_dolar)} (${escapeHtml(cot.fuente_dolar)})</span>
+          </div>
+          <div class="breakdown-row">
+            <span class="label-col">Emitido por:</span>
+            <span class="val-col">${escapeHtml(cot.usuario_nombre)}${etiquetaInactivo}</span>
+          </div>
+        </div>
+
+        ${bloqueRomana}
+
+        <button type="button" class="btn-secondary" onclick="exportarCotizacionPDF(cotizacionModalActual)">Descargar Informe en PDF</button>
+      `;
+
+      document.getElementById('modalDetalles').classList.add('open');
+    }
+
+    function cerrarModalDetalles() {
+      const modal = document.getElementById('modalDetalles');
+      if (modal) modal.classList.remove('open');
+    }
+
+    function cerrarModalSiFondo(e) {
+      if (e.target && e.target.id === 'modalDetalles') {
+        cerrarModalDetalles();
+      }
+    }
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') cerrarModalDetalles();
+    });
+
+    // ==========================================
+    // EXPORTACIÓN PDF A4 SIN CORTES + LOGO CINTAC
+    // ==========================================
+    // ==========================================
+    // EXPORTACIÓN PDF A4 VECTORIAL (jsPDF NATIVO)
+    // ==========================================
+    function limpiarTextoPdf(texto) {
+      return String(texto ?? '')
+        .replace(/➔/g, '->')
+        .replace(/–/g, '-')
+        .replace(/≈/g, 'Aprox. ');
+    }
+
+    function cargarLogoDataUrl(url) {
+      return new Promise(resolve => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = function() {
+          try {
+            const canvas = document.createElement('canvas');
+            canvas.width = img.naturalWidth;
+            canvas.height = img.naturalHeight;
+            canvas.getContext('2d').drawImage(img, 0, 0);
+            resolve({
+              dataUrl: canvas.toDataURL('image/png'),
+              ratio: img.naturalWidth / img.naturalHeight
+            });
+          } catch (e) {
+            resolve(null);
+          }
+        };
+        img.onerror = () => resolve(null);
+        img.src = url;
+      });
+    }
+
+    async function exportarCotizacionPDF(datos) {
+      if (!datos || !window.jspdf) return;
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const logo = await cargarLogoDataUrl(LOGO_URL);
+
+      const M = 15;          // Margen lateral exacto (15 mm)
+      const W = 180;         // Ancho útil centrado (210 - 30 = 180 mm)
+      const R = M + W;       // Borde derecho (195 mm)
+
+      // 1. ENCABEZADO + LOGO CINTAC
+      if (logo) {
+        const logoH = 10.5;
+        const logoW = Math.min(48, logoH * logo.ratio);
+        doc.addImage(logo.dataUrl, 'PNG', M, 13, logoW, logoH);
+      } else {
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(18);
+        doc.setTextColor(230, 90, 30);
+        doc.text('CINTAC', M, 21);
+      }
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.5);
+      doc.setTextColor(100, 116, 139);
+      doc.text('DIVISIÓN COMERCIO EXTERIOR (COMEX)', M, 28);
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(13);
+      doc.setTextColor(15, 23, 42);
+      doc.text('INFORME DE COTIZACIÓN MARÍTIMA', R, 18.5, { align: 'right' });
+
+      // Pastilla Folio + Fecha
+      const textoFecha = limpiarTextoPdf(datos.fecha_creacion);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.setTextColor(71, 85, 105);
+      doc.text(textoFecha, R, 26.2, { align: 'right' });
+      const anchoFecha = doc.getTextWidth(textoFecha);
+
+      const refTxt = limpiarTextoPdf(datos.numero_referencia);
+      doc.setFont('courier', 'bold');
+      doc.setFontSize(9.5);
+      const badgeW = doc.getTextWidth(refTxt) + 7;
+      const badgeX = R - anchoFecha - badgeW - 3.5;
+      doc.setFillColor(255, 242, 235);
+      doc.setDrawColor(230, 90, 30);
+      doc.setLineWidth(0.35);
+      doc.roundedRect(badgeX, 21.5, badgeW, 6.5, 1.5, 1.5, 'FD');
+      doc.setTextColor(168, 56, 29);
+      doc.text(refTxt, badgeX + badgeW / 2, 26, { align: 'center' });
+
+      // Línea divisoria corporativa
+      doc.setDrawColor(230, 90, 30);
+      doc.setLineWidth(0.9);
+      doc.line(M, 32, R, 32);
+
+      // 2. BLOQUE DE RESUMEN DE OPERACIÓN
+      let y = 37;
+      const metaH = 22;
+      doc.setFillColor(248, 250, 252);
+      doc.setDrawColor(226, 232, 240);
+      doc.setLineWidth(0.3);
+      doc.roundedRect(M, y, W, metaH, 2, 2, 'FD');
+
+      const col2X = M + 108;
+      const emisorTxt = limpiarTextoPdf(datos.usuario_nombre) + (datos.usuario_inactivo ? ' (Cuenta eliminada)' : '');
+      const rutaCompleta = limpiarTextoPdf(`${datos.tipo_operacion} - ${datos.ruta_texto}`);
+
+      doc.setFontSize(8.5);
+      doc.setFont('helvetica', 'bold'); doc.setTextColor(100, 116, 139);
+      doc.text('Operación y Ruta:', M + 4, y + 7.5);
+      doc.setFont('helvetica', 'bold'); doc.setTextColor(15, 23, 42);
+      doc.text(doc.splitTextToSize(rutaCompleta, 72)[0], M + 33, y + 7.5);
+
+      doc.setFont('helvetica', 'bold'); doc.setTextColor(100, 116, 139);
+      doc.text('Peso Declarado:', M + 4, y + 15.5);
+      doc.setFont('helvetica', 'bold'); doc.setTextColor(15, 23, 42);
+      doc.text(`${datos.peso_ingresado} Ton`, M + 33, y + 15.5);
+
+      doc.setFont('helvetica', 'bold'); doc.setTextColor(100, 116, 139);
+      doc.text('Tránsito Est.:', col2X, y + 7.5);
+      doc.setFont('helvetica', 'bold'); doc.setTextColor(15, 23, 42);
+      doc.text(limpiarTextoPdf(datos.texto_transito), col2X + 23, y + 7.5);
+
+      doc.setFont('helvetica', 'bold'); doc.setTextColor(100, 116, 139);
+      doc.text('Emitido por:', col2X, y + 15.5);
+      doc.setFont('helvetica', 'bold'); doc.setTextColor(15, 23, 42);
+      doc.text(doc.splitTextToSize(emisorTxt, 45)[0], col2X + 23, y + 15.5);
+
+      // 3. TARJETAS COMPARATIVAS 20' HC vs 40' HC
+      y += metaH + 7;
+      const gap = 6;
+      const cardW = (W - gap) / 2;
+      const cardH = datos.c40.excede_buque ? 74 : 60;
+
+      function dibujarTarjetaEquipo(x, titulo, eq, colorRGB, es40ConAlerta) {
+        doc.setFillColor(248, 250, 252);
+        doc.setDrawColor(203, 213, 225);
+        doc.setLineWidth(0.35);
+        doc.roundedRect(x, y, cardW, cardH, 2, 2, 'FD');
+
+        // Barra superior de color
+        doc.setFillColor(colorRGB[0], colorRGB[1], colorRGB[2]);
+        doc.rect(x, y, cardW, 2.2, 'F');
+
+        // Título y pastilla de unidades
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9.5);
+        doc.setTextColor(15, 23, 42);
+        doc.text(titulo, x + 4.5, y + 9.5);
+
+        const unidTxt = `${eq.cantidad} Unid.`;
+        doc.setFont('courier', 'bold');
+        doc.setFontSize(8.5);
+        const uW = doc.getTextWidth(unidTxt) + 5;
+        doc.setFillColor(255, 255, 255);
+        doc.setDrawColor(203, 213, 225);
+        doc.roundedRect(x + cardW - uW - 4.5, y + 5, uW, 6, 1.2, 1.2, 'FD');
+        doc.setTextColor(168, 56, 29);
+        doc.text(unidTxt, x + cardW - 4.5 - uW / 2, y + 9.1, { align: 'center' });
+
+        // Valor principal USD y CLP
+        doc.setFont('courier', 'bold');
+        doc.setFontSize(15);
+        doc.setTextColor(15, 23, 42);
+        doc.text(`$${eq.total_max_usd} USD`, x + 4.5, y + 19.5);
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9.5);
+        doc.setTextColor(168, 56, 29);
+        doc.text(`Aprox. ${limpiarTextoPdf(eq.total_max_clp)}`, x + 4.5, y + 25.5);
+
+        // Separador interno
+        doc.setDrawColor(226, 232, 240);
+        doc.setLineWidth(0.25);
+        doc.line(x + 4.5, y + 29, x + cardW - 4.5, y + 29);
+
+        // Desglose de 4 líneas
+        const lineas = [
+          ['Flete unitario:', limpiarTextoPdf(eq.tarifa_unitaria_texto)],
+          [`Subtotal flete (${eq.cantidad}x):`, limpiarTextoPdf(eq.costo_flete_texto)],
+          ['Rango total USD:', limpiarTextoPdf(eq.total_rango_usd)],
+          ['Rango total CLP:', limpiarTextoPdf(eq.total_rango_clp)]
+        ];
+        let ly = y + 35;
+        doc.setFontSize(8);
+        lineas.forEach(([lbl, val]) => {
+          doc.setFont('helvetica', 'normal');
+          doc.setTextColor(71, 85, 105);
+          doc.text(lbl, x + 4.5, ly);
+          doc.setFont('helvetica', 'bold');
+          doc.setTextColor(15, 23, 42);
+          doc.text(val, x + cardW - 4.5, ly, { align: 'right' });
+          ly += 5.8;
+        });
+
+        if (es40ConAlerta) {
+          doc.setFillColor(255, 251, 235);
+          doc.setDrawColor(245, 158, 11);
+          doc.roundedRect(x + 4.5, y + 58, cardW - 9, 12.5, 1.5, 1.5, 'FD');
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(7.2);
+          doc.setTextColor(146, 64, 14);
+          const aviso = doc.splitTextToSize(
+            "Supera capacidad aproximada de un buque en general (ref. máx. ~12.000 cont. de 40'). Requeriría más de un embarque.",
+            cardW - 13
+          );
+          doc.text(aviso, x + 6.5, y + 62.5);
+        }
+      }
+
+      dibujarTarjetaEquipo(M, "CONTENEDOR 20' HC (23t)", datos.c20, [168, 56, 29], false);
+      dibujarTarjetaEquipo(M + cardW + gap, "CONTENEDOR 40' HC (25t)", datos.c40, [230, 90, 30], datos.c40.excede_buque);
+
+      // 4. TABLA DE COSTOS ADICIONALES Y TIPO DE CAMBIO
+      y += cardH + 10;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.5);
+      doc.setTextColor(51, 65, 85);
+      doc.text('DESGLOSE DE COSTOS ADICIONALES Y TIPO DE CAMBIO', M, y);
+      y += 4;
+
+      const filasTabla = [
+        ['Valor Declarado de la Mercadería (Total)', datos.tiene_valor_carga ? `$${datos.valor_carga} USD` : 'No incluido ($0.00 USD)', false],
+        ['Flete Local / Terrestre (Total)', datos.tiene_flete_local ? `$${datos.flete_local} USD` : 'No incluido ($0.00 USD)', false],
+        ['Gastos en Puerto (Total)', datos.tiene_gastos_puerto ? `$${datos.gastos_puerto} USD` : 'No incluido ($0.00 USD)', false],
+        ['Total Costos Adicionales Incluidos', `$${datos.total_extras} USD`, true],
+        ['Tipo de Cambio Aplicado', limpiarTextoPdf(`${datos.tasa_dolar} - ${datos.fuente_dolar}`), false]
+      ];
+
+      filasTabla.forEach(([etiqueta, valor, destacado]) => {
+        const rowH = 8.5;
+        if (destacado) {
+          doc.setFillColor(248, 250, 252);
+          doc.rect(M, y, W, rowH, 'F');
+        }
+        doc.setDrawColor(226, 232, 240);
+        doc.setLineWidth(0.25);
+        doc.line(M, y + rowH, R, y + rowH);
+
+        doc.setFontSize(8.8);
+        doc.setFont('helvetica', destacado ? 'bold' : 'normal');
+        doc.setTextColor(destacado ? 15 : 100, destacado ? 23 : 116, destacado ? 42 : 139);
+        doc.text(etiqueta, M + 2.5, y + 5.7);
+
+        doc.setFont('helvetica', 'bold');
+        if (destacado) doc.setTextColor(168, 56, 29);
+        else doc.setTextColor(15, 23, 42);
+        doc.text(valor, R - 2.5, y + 5.7, { align: 'right' });
+        y += rowH;
+      });
+
+      // 5. BLOQUE NORMATIVA DE PESAJES EN CARRETERA (ROMANA)
+      y += 9;
+      const esAlerta = datos.alerta_romana_general;
+      const tituloRomana = esAlerta
+        ? 'AJUSTE POR NORMATIVA DE PESAJE EN CARRETERA (ROMANA)'
+        : 'CUMPLIMIENTO NORMATIVO VIAL (ROMANA)';
+      const textoRomana = esAlerta
+        ? `Para cumplir con el límite vial chileno (23 Ton por 20' HC y 25 Ton por 40' HC), la carga de ${datos.peso_ingresado} Ton requiere ${datos.c20.cantidad} unidad(es) de 20' HC (cap. ${datos.c20.capacidad_maxima}t) o ${datos.c40.cantidad} unidad(es) de 40' HC (cap. ${datos.c40.capacidad_maxima}t).`
+        : `El peso de ${datos.peso_ingresado} Ton cumple el límite legal permitido para 1 unidad tanto en equipo 20' HC (máx. 23t) como en 40' HC (máx. 25t).`;
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.8);
+      const lineasRomana = doc.splitTextToSize(textoRomana, W - 10);
+      const boxH = 12 + lineasRomana.length * 4.5;
+
+      if (esAlerta) {
+        doc.setFillColor(255, 251, 235);
+        doc.setDrawColor(245, 158, 11);
+      } else {
+        doc.setFillColor(236, 253, 245);
+        doc.setDrawColor(16, 185, 129);
+      }
+      doc.setLineWidth(0.45);
+      doc.roundedRect(M, y, W, boxH, 2, 2, 'FD');
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.5);
+      if (esAlerta) doc.setTextColor(146, 64, 14);
+      else doc.setTextColor(6, 95, 70);
+      doc.text(tituloRomana, M + 5, y + 6.5);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.text(lineasRomana, M + 5, y + 12);
+
+      // 6. PIE DE PÁGINA
+      doc.setDrawColor(226, 232, 240);
+      doc.setLineWidth(0.3);
+      doc.line(M, 279, R, 279);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.8);
+      doc.setTextColor(100, 116, 139);
+      doc.text('CINTAC S.A. - Sistema Interno de Cotización Marítima COMEX', M, 284);
+      doc.text('Valores referenciales sujetos a confirmación naviera', R, 284, { align: 'right' });
+
+      doc.save(`Cotizacion_${datos.numero_referencia}_CINTAC.pdf`);
+    }
+    
+    document.addEventListener('DOMContentLoaded', function() {
+      actualizarPuertos(false);
+      actualizarCamposExtras();
+      filtrarHistorial();
+    });
+  </script>
+</body>
+</html>
